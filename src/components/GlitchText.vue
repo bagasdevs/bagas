@@ -53,14 +53,13 @@ onBeforeUnmount(() => observer.disconnect())
   color: var(--mid);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .live::before {
-    animation: slice-a 0.62s steps(1);
-  }
+/* motion.mjs puts this class on the page when glitches may play. */
+.motion .live::before {
+  animation: slice-a 0.62s steps(1);
+}
 
-  .live::after {
-    animation: slice-b 0.62s steps(1);
-  }
+.motion .live::after {
+  animation: slice-b 0.62s steps(1);
 }
 
 @keyframes slice-a {

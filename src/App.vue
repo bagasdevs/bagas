@@ -4,6 +4,7 @@ import fieldSmall from './assets/scenes/field-960.webp'
 import DitherImage from './components/DitherImage.vue'
 import AboutSection from './sections/AboutSection.vue'
 import ContactSection from './sections/ContactSection.vue'
+import FoolSection from './sections/FoolSection.vue'
 import HeroSection from './sections/HeroSection.vue'
 import SkillsSection from './sections/SkillsSection.vue'
 import WorkSection from './sections/WorkSection.vue'
@@ -31,6 +32,7 @@ const year = new Date().getFullYear()
     <AboutSection />
     <WorkSection />
     <SkillsSection />
+    <FoolSection />
     <ContactSection />
   </main>
   <footer class="relative mt-24 md:mt-40">

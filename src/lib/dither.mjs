@@ -48,13 +48,14 @@ export function quantize(rgba, w, h, { gamma = 1, gain = 1, fade = {} } = {}) {
   return cells
 }
 
-export function makeTears(h, count, random) {
+// `thickness` is the tallest tear as a share of the height, `reach` the longest throw in cells.
+export function makeTears(h, count, random, { thickness = 0.06, reach = 24 } = {}) {
   return Array.from({ length: count }, () => {
-    const height = 1 + Math.floor(random() * Math.max(1, h * 0.06))
+    const height = 1 + Math.floor(random() * Math.max(1, h * thickness))
     return {
       y: Math.floor(random() * (h - height + 1)),
       height,
-      shift: Math.round((random() * 2 - 1) * 24),
+      shift: Math.round((random() * 2 - 1) * reach),
       accent: random() < 0.25
     }
   })

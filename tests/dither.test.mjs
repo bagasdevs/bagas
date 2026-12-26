@@ -73,6 +73,13 @@ test('tears never reach outside the picture', () => {
   }
 })
 
+test('tears can be thicker and thrown further, up to the asked limits', () => {
+  const [left] = makeTears(100, 1, () => 0, { thickness: 0.2, reach: 40 })
+  const [right] = makeTears(100, 1, () => 0.999999, { thickness: 0.2, reach: 40 })
+  assert.equal(left.shift, -40)
+  assert.deepEqual([right.shift, right.height], [40, 20])
+})
+
 test('packHex writes the bytes ImageData expects, with or without padding', () => {
   const bytes = hex => [...new Uint8Array(Uint32Array.of(packHex(hex)).buffer)]
   assert.deepEqual(bytes('#ff7d68'), [255, 125, 104, 255])

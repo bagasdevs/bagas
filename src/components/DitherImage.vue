@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cool, coverCrop, makeTears, packHex, paint, quantize, stamp } from '../lib/dither.mjs'
+import { motion } from '../lib/motion.mjs'
 
 const props = defineProps({
   src: { type: String, required: true }, // small file, enough for the dots
@@ -12,6 +13,7 @@ const props = defineProps({
   gain: { type: Number, default: 1 },
   fade: { type: Object, default: () => ({}) },
   ambient: Boolean, // keep tearing now and then while visible
+  shatter: Boolean, // tear harder, with some slices in the original colours
   // null: colour follows the pointer. true/false: the parent shows or hides it.
   revealed: { type: Boolean, default: null }
 })
@@ -21,12 +23,12 @@ const TRAIL_RADIUS = 3 // blocks
 const TRAIL_MS = 1100
 const REVEAL_MS = 380
 const TEAR_MS = 70
+// Large slices change at most 7 times a second, so they stay within 3 flashes (WCAG 2.3.1).
+const SHATTER_MS = 150
 
 const box = ref(null)
 const dots = ref(null)
 const colour = ref(null)
-
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)')
 
 let image = null
 let imageLoading = false
@@ -46,6 +48,7 @@ let heat = null
 let order = null
 let progress = 0
 
+let tears = []
 let tearsLeft = 0
 let nextTear = 0
 let frameId = 0
@@ -95,7 +98,8 @@ function layout() {
   )
   frame = new ImageData(w, h)
   pixels = new Uint32Array(frame.data.buffer)
-  drawDots([])
+  tears = []
+  drawDots()
 
   cols = Math.ceil(w / BLOCK)
   rows = Math.ceil(h / BLOCK)
@@ -105,7 +109,7 @@ function layout() {
   if (fullImage && progress > 0) drawColour()
 }
 
-function drawDots(tears) {
+function drawDots() {
   paint(cells, w, palette, tears, pixels)
   dots.value.getContext('2d').putImageData(frame, 0, 0)
 }
@@ -118,13 +122,20 @@ function drawColour() {
     canvas.width = w * px
     canvas.height = h * px
   }
+  // Dots must not peek out around a cut-out picture that is fully in colour.
+  canvas.style.background = progress >= 1 ? 'var(--ground)' : ''
   const ctx = canvas.getContext('2d')
   ctx.clearRect(0, 0, canvas.width, canvas.height)
   const crop = coverCrop(fullImage.naturalWidth, fullImage.naturalHeight, w, h, ...props.focus)
   if (progress >= 1) {
     ctx.drawImage(fullImage, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height)
-    return
+  } else {
+    drawBlocks(ctx, crop, px)
   }
+  if (props.shatter) drawTornColour(ctx, crop, px)
+}
+
+function drawBlocks(ctx, crop, px) {
   const size = BLOCK * px
   const srcSize = (crop.w / w) * BLOCK
   for (let i = 0; i < heat.length; i++) {
@@ -132,7 +143,7 @@ function drawColour() {
     const x = i % cols
     const y = (i - x) / cols
     // A block about to go dark shows its neighbour: a decode error.
-    const slip = progress === 0 && heat[i] < 0.25 && !calm.matches ? srcSize : 0
+    const slip = progress === 0 && heat[i] < 0.25 && motion.value ? srcSize : 0
     ctx.drawImage(
       fullImage,
       crop.x + x * srcSize + slip, crop.y + y * srcSize, srcSize, srcSize,
@@ -141,26 +152,48 @@ function drawColour() {
   }
 }
 
+// Follows the torn dots below: every slice once revealed, else only the accent ones.
+function drawTornColour(ctx, crop, px) {
+  const { width } = ctx.canvas
+  const unit = crop.h / h
+  for (const { y, height, shift, accent } of tears) {
+    if (progress === 0 && !accent) continue
+    ctx.clearRect(0, y * px, width, height * px)
+    ctx.drawImage(
+      fullImage,
+      crop.x, crop.y + y * unit, crop.w, height * unit,
+      shift * px, y * px, width, height * px
+    )
+  }
+}
+
 function tick(now) {
   const elapsed = Math.min(100, now - lastTime)
   lastTime = now
   let busy = false
+  let changed = false
 
   if (tearsLeft > 0) {
     busy = true
     if (now >= nextTear) {
-      nextTear = now + TEAR_MS
+      nextTear = now + (props.shatter ? SHATTER_MS : TEAR_MS)
       tearsLeft--
-      drawDots(makeTears(h, tearsLeft, Math.random))
+      tears = props.shatter
+        ? makeTears(h, tearsLeft * 2, Math.random, { thickness: 0.12, reach: w * 0.18 })
+        : makeTears(h, tearsLeft, Math.random)
+      drawDots()
+      changed = props.shatter
     }
   }
 
   // Blocks cool even while the colour file loads, so no old trail pops up later.
-  let changed = heat.some(v => v > 0)
-  if (changed) busy = cool(heat, elapsed / TRAIL_MS) || busy
+  if (heat.some(v => v > 0)) {
+    changed = true
+    busy = cool(heat, elapsed / TRAIL_MS) || busy
+  }
   const target = props.revealed ? 1 : 0
   if (fullImage && progress !== target) {
-    const step = calm.matches ? 1 : elapsed / REVEAL_MS
+    const step = motion.value ? elapsed / REVEAL_MS : 1
     progress = target ? Math.min(1, progress + step) : Math.max(0, progress - step)
     changed = true
     busy = busy || progress !== target
@@ -179,7 +212,8 @@ function wake() {
 }
 
 function burst(strength) {
-  if (calm.matches || !cells) return
+  if (!motion.value || !cells) return
+  if (props.shatter) requestFull()
   tearsLeft = Math.max(tearsLeft, strength)
   wake()
 }
@@ -233,10 +267,11 @@ function onPointerMove(event) {
 }
 
 function scheduleAmbient() {
+  const rest = 4000 + Math.random() * 5000
   ambientTimer = setTimeout(() => {
     if (!document.hidden) burst(5)
     scheduleAmbient()
-  }, 4000 + Math.random() * 5000)
+  }, props.shatter ? rest / 2 : rest)
 }
 
 function setVisible(now) {
@@ -262,6 +297,11 @@ watch(() => props.revealed, on => {
   if (on) requestFull()
   burst(4)
   wake()
+})
+
+watch(motion, on => {
+  if (on && visible) burst(9)
+  else tearsLeft = Math.min(tearsLeft, 1) // the last step draws the picture whole
 })
 
 onMounted(() => {
