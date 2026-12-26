@@ -7,24 +7,27 @@ import RevealButton from '../components/RevealButton.vue'
 
 <template>
   <section class="shell mt-28 grid items-center gap-y-10 md:mt-44 md:grid-cols-12">
-    <!-- The picture is twice as wide as its margins: a quarter of the card on each side. -->
+    <!-- The file has clear margins, a quarter of the card's width on each side, for torn slices. -->
     <RevealButton
       v-slot="{ revealed }"
       class="card relative mx-auto md:col-span-6"
       label="Show The Fool in its original colours"
+      aria-describedby="fool-picture"
     >
       <DitherImage
         class="pointer-events-none !absolute inset-y-0 inset-x-[-25%]"
         :src="fool"
         :full="fool"
-        alt="The Fool tarot card: a young man with a bundle on a stick steps toward a cliff edge, a white dog at his heels"
+        alt="The Fool tarot card"
         :cell="2"
         :gamma="1.5"
         :revealed="revealed"
-        ambient
         shatter
       />
     </RevealButton>
+    <p id="fool-picture" class="sr-only">
+      A tarot card: a young man with a bundle on a stick steps toward a cliff edge, a white dog at his heels.
+    </p>
     <div class="md:col-span-5 md:col-start-8">
       <h2 class="section-title"><GlitchText text="The Fool" /></h2>
       <p class="mt-6 max-w-[34ch] text-xl leading-snug md:text-2xl">

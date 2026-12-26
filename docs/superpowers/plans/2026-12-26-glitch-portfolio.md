@@ -1,5 +1,7 @@
 # Glitch Portfolio Implementation Plan
 
+> Done. Later changes (tarot card, glitches for everyone, new hero and footer pictures) are in the spec, which wins.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Replace the three-page portfolio with one dithered, glitching page.

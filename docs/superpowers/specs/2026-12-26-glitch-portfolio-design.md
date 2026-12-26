@@ -26,9 +26,11 @@ Visitors should remember the visuals and still find his work and email quickly.
 
 - Vue 3, Tailwind 3 and Vue CLI stay. No WebGL or animation library.
 - Copy stays English. Positioning is "Web developer" until Bagas says otherwise.
-- `prefers-reduced-motion: reduce` turns off tearing and text slicing by default.
-  A "Play glitch / Stop glitch" button in the hero overrides it and is remembered:
-  Windows with "Animation effects" off reports reduced motion too.
+- Every picture tears by itself every 2.5 to 5 seconds, and again on hover or tap.
+  Bagas chose to play this for everyone, without a button and regardless of
+  `prefers-reduced-motion`; his own Windows reports that setting too.
+- Pictures that switch to full colour (projects, tarot card) hold each tear for
+  150 ms, so the tears alone never flash a spot more than 3 times a second.
 - `/about` and `/portfolio` must land on their sections.
 - `bagas.in` link removed and resume button hidden: the domain does not resolve
   and no PDF exists. Canonical origin is `https://bagasdevs.vercel.app`.
@@ -37,13 +39,13 @@ Visitors should remember the visuals and still find his work and email quickly.
 
 | Place   | Image   | Why                                        |
 | ------- | ------- | ------------------------------------------ |
-| Hero    | night   | Glowing boat on blue sets the palette      |
+| Hero    | arch    | A gate to walk through; blue, white and coral set the palette |
 | About   | portrait, crown | Bagas himself, then craft          |
 | Work    | gallery | Walking through a gallery of finished work |
 | Skills  | salon   | Instruments                                |
 | After Skills | fool | Tarot card zero, the start of a journey, leads into Contact |
 | Contact | banquet | A conversation at a table                  |
-| Footer  | field   | The boat from the hero has landed          |
+| Footer  | greenhouse | The same red field further on, now with a home in it |
 
 The tarot card is a loose object, not a scene: its cut-out file has transparent
 margins, so torn slices fly past the card's edge, and some show the printed

@@ -53,12 +53,11 @@ onBeforeUnmount(() => observer.disconnect())
   color: var(--mid);
 }
 
-/* motion.mjs puts this class on the page when glitches may play. */
-.motion .live::before {
+.live::before {
   animation: slice-a 0.62s steps(1);
 }
 
-.motion .live::after {
+.live::after {
   animation: slice-b 0.62s steps(1);
 }
 

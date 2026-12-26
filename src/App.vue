@@ -1,6 +1,6 @@
 <script setup>
-import field from './assets/scenes/field-1920.webp'
-import fieldSmall from './assets/scenes/field-960.webp'
+import greenhouse from './assets/scenes/greenhouse-1920.webp'
+import greenhouseSmall from './assets/scenes/greenhouse-960.webp'
 import DitherImage from './components/DitherImage.vue'
 import AboutSection from './sections/AboutSection.vue'
 import ContactSection from './sections/ContactSection.vue'
@@ -38,13 +38,13 @@ const year = new Date().getFullYear()
   <footer class="relative mt-24 md:mt-40">
     <DitherImage
       class="scene"
-      :src="fieldSmall"
-      :full="field"
-      alt="A sailboat resting in a field of red grass, with an egret nearby"
-      :focus="[0.6, 0.6]"
-      :gain="1.15"
+      :src="greenhouseSmall"
+      :full="greenhouse"
+      alt="A white greenhouse in a field of red grass, with two rabbits nearby"
+      :focus="[0.35, 0.8]"
+      :gamma="1.5"
+      :gain="1.1"
       :fade="{ top: 0.3 }"
-      ambient
     />
     <div class="shell flex flex-wrap items-center justify-between gap-x-3 py-4 text-base text-muted">
       <p>© {{ year }} Bagas Cahya Pamungkas</p>

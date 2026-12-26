@@ -3,6 +3,7 @@ import gallery from '../assets/scenes/gallery-1920.webp'
 import gallerySmall from '../assets/scenes/gallery-960.webp'
 import DitherImage from '../components/DitherImage.vue'
 import GlitchText from '../components/GlitchText.vue'
+import PointerHint from '../components/PointerHint.vue'
 import { projects } from '../content'
 import ProjectCard from './ProjectCard.vue'
 </script>
@@ -24,7 +25,10 @@ import ProjectCard from './ProjectCard.vue'
       <div class="shell relative -mt-24 md:absolute md:inset-x-0 md:bottom-12 md:mt-0">
         <h2 class="section-title outlined"><GlitchText text="Work" /></h2>
         <p class="mt-4 max-w-[32ch] text-xl leading-snug md:text-2xl">
-          <span class="plate py-1">Seven projects, from school attendance to a Quran reader.</span>
+          <span class="plate py-1">
+            From school attendance to a Quran reader.
+            <PointerHint>a screenshot to see its real colours.</PointerHint>
+          </span>
         </p>
       </div>
     </div>

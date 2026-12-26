@@ -9,7 +9,7 @@
     "audit-security": "npm audit --audit-level=high",
     "audit-fix": "npm audit fix --force",
     "clean-install": "rm -rf node_modules package-lock.json && npm install",
-    "test": "node --test tests/dither.test.mjs tests/legacy-path.test.mjs tests/motion.test.mjs"
+    "test": "node --test"
   },
   "dependencies": {
     "@vercel/analytics": "^1.5.0",

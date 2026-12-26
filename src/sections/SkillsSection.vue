@@ -27,10 +27,10 @@ import { skills } from '../content'
     <dl class="shell mt-10">
       <div
         v-for="group in skills"
-        :key="group.level"
+        :key="group.label"
         class="grid gap-x-8 gap-y-2 border-t border-mid py-6 md:grid-cols-12 md:py-8"
       >
-        <dt class="text-muted md:col-span-3 md:pt-3">{{ group.level }}</dt>
+        <dt class="text-muted md:col-span-3 md:pt-3">{{ group.label }}</dt>
         <dd class="font-display text-4xl font-extralight leading-tight md:col-span-9 md:text-6xl md:leading-tight">
           {{ group.names.join(', ') }}
         </dd>

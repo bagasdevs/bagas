@@ -1,28 +1,24 @@
 <script setup>
-import night from '../assets/scenes/night-1920.webp'
-import nightSmall from '../assets/scenes/night-960.webp'
+import arch from '../assets/scenes/arch-1920.webp'
+import archSmall from '../assets/scenes/arch-960.webp'
 import DitherImage from '../components/DitherImage.vue'
 import GlitchText from '../components/GlitchText.vue'
-import { motion, toggleMotion } from '../lib/motion.mjs'
+import PointerHint from '../components/PointerHint.vue'
 </script>
 
 <template>
   <section class="relative flex min-h-[max(100svh,36rem)] flex-col justify-end overflow-hidden">
     <DitherImage
-      class="!absolute inset-x-0 top-0 h-[60%] md:h-[76%]"
-      :src="nightSmall"
-      :full="night"
-      alt="A sailboat glowing on a dark lake between two hills, drawn in dots"
-      :focus="[0.52, 0.5]"
-      :gamma="1.1"
-      :gain="1.6"
-      :fade="{ top: 0.16, bottom: 0.38 }"
-      ambient
+      class="!absolute inset-x-0 top-[var(--nav)] h-[54%] md:h-[calc(76%-var(--nav))]"
+      :src="archSmall"
+      :full="arch"
+      alt="A white stone arch in a field of red grass, with a young deer lying in front of it"
+      :focus="[0.49, 0.4]"
+      :gain="1.3"
+      :fade="{ top: 0.1, bottom: 0.3 }"
     />
     <p class="shell absolute inset-x-0 top-[calc(var(--nav)+0.75rem)] z-[1] text-right text-base">
-      <button type="button" class="link plate py-2" @click="toggleMotion">
-        {{ motion ? 'Stop glitch' : 'Play glitch' }}
-      </button>
+      <PointerHint class="plate py-1">any picture to glitch it.</PointerHint>
     </p>
     <div class="shell relative pb-8 md:pb-12">
       <h1 class="outlined text-[clamp(4rem,22.5vw,11rem)] uppercase leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(6rem,15.6vw,16.5rem)]">

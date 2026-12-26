@@ -1,18 +1,16 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cool, coverCrop, makeTears, packHex, paint, quantize, stamp } from '../lib/dither.mjs'
-import { motion } from '../lib/motion.mjs'
 
 const props = defineProps({
-  src: { type: String, required: true }, // small file, enough for the dots
-  full: { type: String, required: true }, // loaded only once colour is asked for
+  src: { type: String, required: true }, // enough for the dots, so a small file will do
+  full: { type: String, required: true }, // loaded once colour is needed; may be the same file
   alt: { type: String, required: true },
   cell: { type: Number, default: 3 }, // dot size in CSS pixels
   focus: { type: Array, default: () => [0.5, 0.5] },
   gamma: { type: Number, default: 1 },
   gain: { type: Number, default: 1 },
   fade: { type: Object, default: () => ({}) },
-  ambient: Boolean, // keep tearing now and then while visible
   shatter: Boolean, // tear harder, with some slices in the original colours
   // null: colour follows the pointer. true/false: the parent shows or hides it.
   revealed: { type: Boolean, default: null }
@@ -23,8 +21,9 @@ const TRAIL_RADIUS = 3 // blocks
 const TRAIL_MS = 1100
 const REVEAL_MS = 380
 const TEAR_MS = 70
-// Large slices change at most 7 times a second, so they stay within 3 flashes (WCAG 2.3.1).
-const SHATTER_MS = 150
+// Pictures that also switch to full colour tear slower: at most 7 changes, so
+// 3 flashes, a second (WCAG 2.3.1).
+const SLOW_TEAR_MS = 150
 
 const box = ref(null)
 const dots = ref(null)
@@ -35,6 +34,7 @@ let imageLoading = false
 let fullImage = null
 let fullLoading = false
 
+let px = 1 // dot size in device pixels
 let w = 0
 let h = 0
 let cells = null
@@ -47,6 +47,7 @@ let rows = 0
 let heat = null
 let order = null
 let progress = 0
+let colourChanged = false
 
 let tears = []
 let tearsLeft = 0
@@ -54,6 +55,7 @@ let nextTear = 0
 let frameId = 0
 let lastTime = 0
 let ambientTimer = 0
+let hovered = false
 let nearby = false
 let stale = true // the dots do not match the box size yet
 let visible = false
@@ -72,7 +74,7 @@ function layout() {
   if (!image || !width || !height) return
   stale = false
   const dpr = window.devicePixelRatio || 1
-  const px = Math.max(1, Math.round(props.cell * dpr))
+  px = Math.max(1, Math.round(props.cell * dpr))
   w = Math.ceil((width * dpr) / px)
   h = Math.ceil((height * dpr) / px)
 
@@ -93,9 +95,11 @@ function layout() {
   cells = quantize(ctx.getImageData(0, 0, w, h).data, w, h, props)
 
   const style = getComputedStyle(box.value)
-  palette = Uint32Array.from(['--ground', '--mid', '--light', '--accent'], name =>
-    packHex(style.getPropertyValue(name))
-  )
+  // The build may shorten #ffffff to #fff or a name; a canvas always hands back #rrggbb.
+  palette = Uint32Array.from(['--ground', '--mid', '--light', '--accent'], name => {
+    ctx.fillStyle = style.getPropertyValue(name)
+    return packHex(ctx.fillStyle)
+  })
   frame = new ImageData(w, h)
   pixels = new Uint32Array(frame.data.buffer)
   tears = []
@@ -116,8 +120,6 @@ function drawDots() {
 
 function drawColour() {
   const canvas = colour.value
-  const dpr = window.devicePixelRatio || 1
-  const px = Math.max(1, Math.round(props.cell * dpr))
   if (canvas.width !== w * px || canvas.height !== h * px) {
     canvas.width = w * px
     canvas.height = h * px
@@ -130,12 +132,12 @@ function drawColour() {
   if (progress >= 1) {
     ctx.drawImage(fullImage, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height)
   } else {
-    drawBlocks(ctx, crop, px)
+    drawBlocks(ctx, crop)
   }
-  if (props.shatter) drawTornColour(ctx, crop, px)
+  drawTornColour(ctx, crop)
 }
 
-function drawBlocks(ctx, crop, px) {
+function drawBlocks(ctx, crop) {
   const size = BLOCK * px
   const srcSize = (crop.w / w) * BLOCK
   for (let i = 0; i < heat.length; i++) {
@@ -143,7 +145,7 @@ function drawBlocks(ctx, crop, px) {
     const x = i % cols
     const y = (i - x) / cols
     // A block about to go dark shows its neighbour: a decode error.
-    const slip = progress === 0 && heat[i] < 0.25 && motion.value ? srcSize : 0
+    const slip = progress === 0 && heat[i] < 0.25 ? srcSize : 0
     ctx.drawImage(
       fullImage,
       crop.x + x * srcSize + slip, crop.y + y * srcSize, srcSize, srcSize,
@@ -152,12 +154,12 @@ function drawBlocks(ctx, crop, px) {
   }
 }
 
-// Follows the torn dots below: every slice once revealed, else only the accent ones.
-function drawTornColour(ctx, crop, px) {
+// Follows the torn dots below. Unrevealed pictures keep their dots, but `shatter` leaks some slices.
+function drawTornColour(ctx, crop) {
   const { width } = ctx.canvas
   const unit = crop.h / h
   for (const { y, height, shift, accent } of tears) {
-    if (progress === 0 && !accent) continue
+    if (progress === 0 && !(props.shatter && accent)) continue
     ctx.clearRect(0, y * px, width, height * px)
     ctx.drawImage(
       fullImage,
@@ -167,38 +169,42 @@ function drawTornColour(ctx, crop, px) {
   }
 }
 
+// Each step says whether it needs another frame.
+function stepTears(now) {
+  if (tearsLeft === 0) return false
+  if (now < nextTear) return true
+  nextTear = now + (props.revealed === null ? TEAR_MS : SLOW_TEAR_MS)
+  tearsLeft--
+  tears = props.shatter
+    ? makeTears(h, tearsLeft * 2, Math.random, { thickness: 0.12, reach: w * 0.18 })
+    : makeTears(h, tearsLeft, Math.random)
+  drawDots()
+  if (props.shatter || progress > 0) colourChanged = true
+  return true
+}
+
+// Runs even while the colour file loads, so no old trail pops up later.
+function stepTrail(elapsed) {
+  if (!heat.some(v => v > 0)) return false
+  colourChanged = true
+  return cool(heat, elapsed / TRAIL_MS)
+}
+
+function stepReveal(elapsed) {
+  const target = props.revealed ? 1 : 0
+  if (!fullImage || progress === target) return false
+  const step = elapsed / REVEAL_MS
+  progress = target ? Math.min(1, progress + step) : Math.max(0, progress - step)
+  colourChanged = true
+  return progress !== target
+}
+
 function tick(now) {
   const elapsed = Math.min(100, now - lastTime)
   lastTime = now
-  let busy = false
-  let changed = false
-
-  if (tearsLeft > 0) {
-    busy = true
-    if (now >= nextTear) {
-      nextTear = now + (props.shatter ? SHATTER_MS : TEAR_MS)
-      tearsLeft--
-      tears = props.shatter
-        ? makeTears(h, tearsLeft * 2, Math.random, { thickness: 0.12, reach: w * 0.18 })
-        : makeTears(h, tearsLeft, Math.random)
-      drawDots()
-      changed = props.shatter
-    }
-  }
-
-  // Blocks cool even while the colour file loads, so no old trail pops up later.
-  if (heat.some(v => v > 0)) {
-    changed = true
-    busy = cool(heat, elapsed / TRAIL_MS) || busy
-  }
-  const target = props.revealed ? 1 : 0
-  if (fullImage && progress !== target) {
-    const step = motion.value ? elapsed / REVEAL_MS : 1
-    progress = target ? Math.min(1, progress + step) : Math.max(0, progress - step)
-    changed = true
-    busy = busy || progress !== target
-  }
-  if (fullImage && changed) drawColour()
+  colourChanged = false
+  const busy = [stepTears(now), stepTrail(elapsed), stepReveal(elapsed)].some(Boolean)
+  if (fullImage && colourChanged) drawColour()
 
   frameId = busy ? requestAnimationFrame(tick) : 0
   // A large screen needs tens of megabytes per colour canvas; give them back.
@@ -212,7 +218,7 @@ function wake() {
 }
 
 function burst(strength) {
-  if (!motion.value || !cells) return
+  if (!cells) return
   if (props.shatter) requestFull()
   tearsLeft = Math.max(tearsLeft, strength)
   wake()
@@ -222,10 +228,10 @@ async function requestFull() {
   if (fullImage || fullLoading) return
   fullLoading = true
   try {
-    fullImage = await load(props.full)
+    fullImage = props.full === props.src ? image : await load(props.full)
     wake()
   } catch {
-    // Connection trouble: the next hover or tap tries again.
+    // Connection trouble: the next pointer event tries again.
   } finally {
     fullLoading = false
   }
@@ -248,13 +254,18 @@ async function setNearby(now) {
   if (visible) burst(9)
 }
 
-function onPointerMove(event) {
+function onPointer(event) {
   if (!cells) return
   const rect = box.value.getBoundingClientRect()
   const inside =
     event.clientX >= rect.left && event.clientX < rect.right &&
     event.clientY >= rect.top && event.clientY < rect.bottom
-  if (!inside) return
+  if (!inside) {
+    hovered = false
+    return
+  }
+  if (!hovered || event.type === 'pointerdown') burst(8)
+  hovered = true
   requestFull()
   const block = (dots.value.getBoundingClientRect().width / w) * BLOCK
   stamp(
@@ -267,11 +278,10 @@ function onPointerMove(event) {
 }
 
 function scheduleAmbient() {
-  const rest = 4000 + Math.random() * 5000
   ambientTimer = setTimeout(() => {
-    if (!document.hidden) burst(5)
+    if (!document.hidden) burst(6)
     scheduleAmbient()
-  }, props.shatter ? rest / 2 : rest)
+  }, 2500 + Math.random() * 2500)
 }
 
 function setVisible(now) {
@@ -282,26 +292,21 @@ function setVisible(now) {
     burst(9)
     // On window, so text laid over the picture does not block the trail.
     if (followsPointer) {
-      window.addEventListener('pointermove', onPointerMove, { passive: true })
-      window.addEventListener('pointerdown', onPointerMove, { passive: true })
+      window.addEventListener('pointermove', onPointer, { passive: true })
+      window.addEventListener('pointerdown', onPointer, { passive: true })
     }
-    if (props.ambient) scheduleAmbient()
+    scheduleAmbient()
   } else {
-    window.removeEventListener('pointermove', onPointerMove)
-    window.removeEventListener('pointerdown', onPointerMove)
+    window.removeEventListener('pointermove', onPointer)
+    window.removeEventListener('pointerdown', onPointer)
     clearTimeout(ambientTimer)
+    hovered = false
   }
 }
 
 watch(() => props.revealed, on => {
   if (on) requestFull()
-  burst(4)
-  wake()
-})
-
-watch(motion, on => {
-  if (on && visible) burst(9)
-  else tearsLeft = Math.min(tearsLeft, 1) // the last step draws the picture whole
+  burst(5)
 })
 
 onMounted(() => {
@@ -326,6 +331,7 @@ onBeforeUnmount(() => {
   observers.forEach(observer => observer.disconnect())
   setVisible(false)
   cancelAnimationFrame(frameId)
+  cells = null // an image that arrives after this must not start drawing
 })
 </script>
 

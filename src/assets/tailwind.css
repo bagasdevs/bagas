@@ -7,7 +7,7 @@
 
 @layer base {
   :root {
-    /* DitherImage.vue reads the first four as #rrggbb. */
+    /* DitherImage.vue draws its dots in the first four. */
     --ground: #070a1e;
     --mid: #2447ff;
     --light: #cfd8ff;

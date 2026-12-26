@@ -6,9 +6,7 @@ module.exports = {
       colors: {
         ground: 'var(--ground)',
         mid: 'var(--mid)',
-        light: 'var(--light)',
         accent: 'var(--accent)',
-        text: 'var(--text)',
         muted: 'var(--muted)'
       },
       fontFamily: {

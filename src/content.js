@@ -66,10 +66,10 @@ export const projects = [
 ]
 
 export const skills = [
-  { level: 'Advanced', names: ['HTML', 'CSS', 'PHP', 'JavaScript', 'Laravel', 'Tailwind CSS'] },
-  { level: 'Intermediate', names: ['Vue.js', 'Bootstrap'] },
-  { level: 'Beginner', names: ['Node.js', 'React'] },
-  { level: 'Tools', names: ['Git', 'GitHub', 'npm', 'MySQL'] }
+  { label: 'Advanced', names: ['HTML', 'CSS', 'PHP', 'JavaScript', 'Laravel', 'Tailwind CSS'] },
+  { label: 'Intermediate', names: ['Vue.js', 'Bootstrap'] },
+  { label: 'Beginner', names: ['Node.js', 'React'] },
+  { label: 'Tools', names: ['Git', 'GitHub', 'npm', 'MySQL'] }
 ]
 
 export const contact = {
