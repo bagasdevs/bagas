@@ -22,7 +22,7 @@ const emit = defineEmits(['explore']) // the visitor's own pointer is on the pic
 
 const BLOCK = 8 // cells per reveal block, one dither tile
 const TRAIL_RADIUS = 3 // blocks
-const FINGER_RADIUS = 84 // CSS pixels, so the colours reach out from under a thumb
+const FINGER_RADIUS = 48 // CSS pixels, so the colours reach out from under a thumb
 const TRAIL_MS = 1100
 const REVEAL_MS = 380
 const TEAR_MS = 70
@@ -311,15 +311,14 @@ function onTouchMove(event) {
     }
     if (finger.paints) event.preventDefault()
   }
-  // A fast thumb leaves gaps between two events.
+  // A fast thumb leaves gaps between two events, and a busy phone sends several per frame.
   const steps = Math.ceil(Math.hypot(x - finger.x, y - finger.y) / (FINGER_RADIUS / 2))
-  for (let i = 1; i < steps; i++) {
+  for (let i = 1; i <= steps; i++) {
     const t = i / steps
     revealAt(finger.x + (x - finger.x) * t, finger.y + (y - finger.y) * t, { radius: FINGER_RADIUS })
   }
   finger.x = x
   finger.y = y
-  wake()
 }
 
 function onTouchEnd() {
