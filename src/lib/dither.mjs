@@ -88,14 +88,15 @@ export function coverCrop(srcW, srcH, boxW, boxH, fx, fy) {
   return { x: (srcW - w) * fx, y: (srcH - h) * fy, w, h }
 }
 
-export function stamp(heat, cols, rows, cx, cy, radius) {
+export function stamp(heat, cols, rows, cx, cy, radius, warmth = 1) {
   const top = Math.max(0, Math.ceil(cy - radius))
   const bottom = Math.min(rows - 1, Math.floor(cy + radius))
   const left = Math.max(0, Math.ceil(cx - radius))
   const right = Math.min(cols - 1, Math.floor(cx + radius))
   for (let y = top; y <= bottom; y++) {
     for (let x = left; x <= right; x++) {
-      if ((x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2) heat[y * cols + x] = 1
+      const i = y * cols + x
+      if ((x - cx) ** 2 + (y - cy) ** 2 <= radius ** 2) heat[i] = Math.max(heat[i], warmth)
     }
   }
 }

@@ -37,11 +37,13 @@ Check screenshots for real names, balances and addresses first: everything here 
    rewrite its `alt`.
 3. Adjust `focus` (which part stays in view), `gamma` and `gain` (dark and bright) by eye.
 
-After changing the hero, make a new 1200 by 630 share image, `public/og.jpg`.
+After changing the hero, make a new 1200 by 630 share image, `public/og.jpg`, and redraw `GATE` in
+`src/sections/HeroSection.vue`, the line the demo hand follows over the picture.
 
 ## How it works
 
 - `src/lib/dither.mjs`: the picture maths, without any browser code, so it can be tested.
+- `src/lib/touch.mjs`: decides whether a finger on a picture paints colours or scrolls the page.
 - `src/components/DitherImage.vue`: loads a picture, draws the dots, tears them and shows colours.
 - `src/components/HoverDemo.vue`: the hand in the hero that shows what a pointer does.
 - `src/lib/legacy-path.mjs`: sends the old `/about` and `/portfolio` links to their sections.

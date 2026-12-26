@@ -121,6 +121,13 @@ test('stamp at an edge does not wrap to the other side', () => {
   assert.deepEqual([...right], [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0])
 })
 
+test('a passing pointer does not shorten a trail that was made to last', () => {
+  const heat = new Float32Array(1)
+  stamp(heat, 1, 1, 0, 0, 1, 3)
+  stamp(heat, 1, 1, 0, 0, 1)
+  assert.equal(heat[0], 3)
+})
+
 test('heat cools to exactly zero and then reports that nothing is left', () => {
   const heat = Float32Array.of(1, 0.5)
   assert.equal(cool(heat, 0.6), true)

@@ -1,10 +1,11 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { cool, coverCrop, makeTears, packHex, paint, quantize, stamp } from '../lib/dither.mjs'
+import { wantsToPaint } from '../lib/touch.mjs'
 
 const props = defineProps({
   src: { type: String, required: true }, // enough for the dots, so a small file will do
-  full: { type: String, required: true }, // loaded once colour is needed; may be the same file
+  full: { type: String, required: true }, // sharper colours, loaded once needed; may be the same file
   alt: { type: String, required: true },
   cell: { type: Number, default: 3 }, // dot size in CSS pixels
   focus: { type: Array, default: () => [0.5, 0.5] },
@@ -13,13 +14,15 @@ const props = defineProps({
   fade: { type: Object, default: () => ({}) },
   ambient: Boolean, // keep tearing now and then while visible
   shatter: Boolean, // tear harder, with some slices in the original colours
-  // null: colour follows the pointer. true/false: the parent shows or hides it.
+  // null: colour follows the mouse. true/false: the parent shows or hides it.
+  // A finger always paints its own trail.
   revealed: { type: Boolean, default: null }
 })
 const emit = defineEmits(['explore']) // the visitor's own pointer is on the picture
 
 const BLOCK = 8 // cells per reveal block, one dither tile
 const TRAIL_RADIUS = 3 // blocks
+const FINGER_RADIUS = 84 // CSS pixels, so the colours reach out from under a thumb
 const TRAIL_MS = 1100
 const REVEAL_MS = 380
 const TEAR_MS = 70
@@ -32,8 +35,8 @@ const colour = ref(null)
 
 let image = null
 let imageLoading = false
-let fullImage = null
-let fullLoading = false
+let colourImage = null // the small file, until the full one is in
+let fullLoad = null
 
 let px = 1 // dot size in device pixels
 let w = 0
@@ -56,6 +59,7 @@ let nextTear = 0
 let frameId = 0
 let lastTime = 0
 let ambientTimer = 0
+let finger = null
 let nearby = false
 let stale = true // the dots do not match the box size yet
 let visible = false
@@ -110,7 +114,7 @@ function layout() {
   heat = new Float32Array(cols * rows)
   order = Float32Array.from(heat, () => Math.random())
   colour.value.width = 0
-  if (fullImage && progress > 0) drawColour()
+  if (progress > 0) drawColour()
 }
 
 function drawDots() {
@@ -128,9 +132,9 @@ function drawColour() {
   canvas.style.background = progress >= 1 ? 'var(--ground)' : ''
   const ctx = canvas.getContext('2d')
   ctx.clearRect(0, 0, canvas.width, canvas.height)
-  const crop = coverCrop(fullImage.naturalWidth, fullImage.naturalHeight, w, h, ...props.focus)
+  const crop = coverCrop(colourImage.naturalWidth, colourImage.naturalHeight, w, h, ...props.focus)
   if (progress >= 1) {
-    ctx.drawImage(fullImage, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height)
+    ctx.drawImage(colourImage, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height)
   } else {
     drawBlocks(ctx, crop)
   }
@@ -147,7 +151,7 @@ function drawBlocks(ctx, crop) {
     // A block about to go dark shows its neighbour: a decode error.
     const slip = progress === 0 && heat[i] < 0.25 ? srcSize : 0
     ctx.drawImage(
-      fullImage,
+      colourImage,
       crop.x + x * srcSize + slip, crop.y + y * srcSize, srcSize, srcSize,
       x * size, y * size, size, size
     )
@@ -162,7 +166,7 @@ function drawTornColour(ctx, crop) {
     if (progress === 0 && !accent) continue
     ctx.clearRect(0, y * px, width, height * px)
     ctx.drawImage(
-      fullImage,
+      colourImage,
       crop.x, crop.y + y * unit, crop.w, height * unit,
       shift * px, y * px, width, height * px
     )
@@ -183,8 +187,8 @@ function stepTears(now) {
   return true
 }
 
-// Runs even while the colour file loads, so no old trail pops up later.
 function stepTrail(elapsed) {
+  if (finger) revealAt(finger.x, finger.y, { radius: FINGER_RADIUS }) // stays lit under a resting finger
   if (!heat.some(v => v > 0)) return false
   colourChanged = true
   return cool(heat, elapsed / TRAIL_MS)
@@ -192,7 +196,7 @@ function stepTrail(elapsed) {
 
 function stepReveal(elapsed) {
   const target = props.revealed ? 1 : 0
-  if (!fullImage || progress === target) return false
+  if (progress === target) return false
   const step = elapsed / REVEAL_MS
   progress = target ? Math.min(1, progress + step) : Math.max(0, progress - step)
   colourChanged = true
@@ -204,7 +208,7 @@ function tick(now) {
   lastTime = now
   colourChanged = false
   const busy = [stepTears(now), stepTrail(elapsed), stepReveal(elapsed)].some(Boolean)
-  if (fullImage && colourChanged) drawColour()
+  if (colourChanged) drawColour()
 
   frameId = busy ? requestAnimationFrame(tick) : 0
   // A large screen needs tens of megabytes per colour canvas; give them back.
@@ -219,22 +223,20 @@ function wake() {
 
 function burst(strength) {
   if (!cells) return
-  if (props.shatter) loadColour()
   tearsLeft = Math.max(tearsLeft, strength)
   wake()
 }
 
-async function loadColour() {
-  if (fullImage || fullLoading) return
-  fullLoading = true
-  try {
-    fullImage = props.full === props.src ? image : await load(props.full)
-    wake()
-  } catch {
-    // Connection trouble: the next pointer event tries again.
-  } finally {
-    fullLoading = false
-  }
+function loadColour() {
+  // Connection trouble: the small file keeps serving, and the next touch or move tries again.
+  fullLoad ??= sharpen().catch(() => { fullLoad = null })
+  return fullLoad
+}
+
+async function sharpen() {
+  if (props.full === props.src) return
+  colourImage = await load(props.full)
+  if (cells && progress > 0) drawColour()
 }
 
 async function setNearby(now) {
@@ -244,6 +246,7 @@ async function setNearby(now) {
     imageLoading = true
     try {
       image = await load(props.src)
+      colourImage ??= image
     } catch {
       // Connection trouble: scrolling back tries again.
     } finally {
@@ -254,25 +257,83 @@ async function setNearby(now) {
   if (visible) burst(9)
 }
 
-// Lights the colours around a point of the window; says whether it hit the picture.
-function revealAt(x, y) {
-  if (!cells) return false
-  const rect = box.value.getBoundingClientRect()
-  if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return false
-  loadColour()
-  const block = (dots.value.getBoundingClientRect().width / w) * BLOCK
+function covers(x, y) {
+  const { left, right, top, bottom } = box.value.getBoundingClientRect()
+  return x >= left && x < right && y >= top && y < bottom
+}
+
+// Lights the colours around a point of the window. `radius` is in CSS pixels.
+function revealAt(x, y, { radius, lasts = TRAIL_MS } = {}) {
+  if (!cells || !covers(x, y)) return
+  const { left, top, width } = dots.value.getBoundingClientRect()
+  const block = (width / w) * BLOCK
   stamp(
     heat, cols, rows,
-    (x - rect.left) / block - 0.5,
-    (y - rect.top) / block - 0.5,
-    TRAIL_RADIUS
+    (x - left) / block - 0.5,
+    (y - top) / block - 0.5,
+    radius ? radius / block : TRAIL_RADIUS,
+    lasts / TRAIL_MS
   )
   wake()
-  return true
+}
+
+// Where a pixel of the `src` file sits in the window, and how large it is there.
+// Null while the picture is not drawn yet.
+function locate(x, y) {
+  if (!cells) return null
+  const crop = coverCrop(image.naturalWidth, image.naturalHeight, w, h, ...props.focus)
+  const { left, top, width } = dots.value.getBoundingClientRect()
+  const scale = width / crop.w
+  return { x: left + (x - crop.x) * scale, y: top + (y - crop.y) * scale, scale }
 }
 
 function onPointer(event) {
-  if (revealAt(event.clientX, event.clientY)) emit('explore')
+  if (event.pointerType === 'touch' || !covers(event.clientX, event.clientY)) return
+  loadColour()
+  revealAt(event.clientX, event.clientY)
+  emit('explore')
+}
+
+function onClick(event) {
+  if (covers(event.clientX, event.clientY)) burst(9)
+}
+
+function onTouchStart(event) {
+  if (event.touches.length > 1) { // pinch zoom
+    finger = null
+    return
+  }
+  const { clientX: x, clientY: y } = event.touches[0]
+  finger = { x, y, startX: x, startY: y, startedAt: event.timeStamp, paints: false }
+  loadColour()
+  revealAt(x, y, { radius: FINGER_RADIUS })
+}
+
+// Pointer events stop as soon as the browser takes a sliding finger for scrolling; touch events
+// go on, and stop the scrolling when cancelled early enough.
+function onTouchMove(event) {
+  if (!finger) return
+  const { clientX: x, clientY: y } = event.touches[0]
+  if (event.cancelable) {
+    if (!finger.paints && wantsToPaint(x - finger.startX, y - finger.startY, event.timeStamp - finger.startedAt)) {
+      finger.paints = true
+      emit('explore')
+    }
+    if (finger.paints) event.preventDefault()
+  }
+  // A fast thumb leaves gaps between two events.
+  const steps = Math.ceil(Math.hypot(x - finger.x, y - finger.y) / (FINGER_RADIUS / 2))
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps
+    revealAt(finger.x + (x - finger.x) * t, finger.y + (y - finger.y) * t, { radius: FINGER_RADIUS })
+  }
+  finger.x = x
+  finger.y = y
+  wake()
+}
+
+function onTouchEnd() {
+  finger = null
 }
 
 function scheduleAmbient() {
@@ -292,12 +353,12 @@ function setVisible(now) {
     // On window, so text laid over the picture does not block the trail.
     if (followsPointer) {
       window.addEventListener('pointermove', onPointer, { passive: true })
-      window.addEventListener('pointerdown', onPointer, { passive: true })
+      window.addEventListener('click', onClick)
     }
     if (props.ambient) scheduleAmbient()
   } else {
     window.removeEventListener('pointermove', onPointer)
-    window.removeEventListener('pointerdown', onPointer)
+    window.removeEventListener('click', onClick)
     clearTimeout(ambientTimer)
   }
 }
@@ -308,9 +369,15 @@ watch(() => props.revealed, on => {
 })
 
 // For HoverDemo.vue, which strokes the picture the way a visitor would.
-defineExpose({ loadColour, revealAt })
+defineExpose({ loadColour, revealAt, locate, burst })
 
 onMounted(() => {
+  // Safari only lets listeners that were there before the touch stop the scrolling.
+  const surface = box.value.closest('button') || box.value
+  surface.addEventListener('touchstart', onTouchStart, { passive: true })
+  surface.addEventListener('touchmove', onTouchMove, { passive: false })
+  surface.addEventListener('touchend', onTouchEnd)
+  surface.addEventListener('touchcancel', onTouchEnd)
   // Pictures far off screen only redraw when they come close again.
   const resize = new ResizeObserver(() => {
     stale = true
@@ -349,6 +416,10 @@ onBeforeUnmount(() => {
   overflow: hidden;
   background: var(--ground);
   contain: strict;
+  /* Holding a finger here paints; it must not select or lift the picture. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 canvas {
