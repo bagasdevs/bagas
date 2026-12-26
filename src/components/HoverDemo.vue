@@ -1,7 +1,9 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { PHONE_STYLES, STYLES, durationOf, strokesBetween } from '../lib/strokes.mjs'
 
-// A hand that rubs a picture in a zigzag and taps it, so visitors see what their own pointer can do.
+// A hand that rubs a picture, each round in another way, and taps it, so visitors see what their
+// own pointer can do.
 const props = defineProps({
   picture: { type: Object, required: true }, // a DitherImage that fills the same box
   learned: Boolean // the visitor has tried it: finish this round, then stay away
@@ -9,11 +11,9 @@ const props = defineProps({
 
 const FIRST_MS = 1500
 const REST_MS = 4000
-const RUB_MS = 3400
 const TAP_MS = 350
 const LEAVE_MS = 500
-// Shares of the width and height. The tap lands on the last point.
-const CORNERS = [[0.2, 0.02], [0.8, 0.2], [0.2, 0.39], [0.8, 0.57], [0.2, 0.74], [0.5, 0.55]]
+const PHONE = 768 // pictures narrower than this get the thumb's trail
 const PIXEL = 3 // CSS pixels, like the dots of the picture
 
 const HAND = [
@@ -55,6 +55,12 @@ const tapping = ref(false)
 let timer = 0
 let frameId = 0
 let startedAt = 0
+let round = 0
+let thumb = false
+let style = null
+let rubMs = 0
+let drawnMs = 0 // how much of the round is painted
+let tip = null // where the hand is, in shares of the picture
 
 function schedule(delay) {
   timer = setTimeout(begin, delay)
@@ -65,42 +71,41 @@ async function begin() {
   if (!inView || document.hidden) return schedule(REST_MS)
   await props.picture.loadColour()
   if (!box.value) return // left the page meanwhile
+  thumb = box.value.clientWidth < PHONE
+  style = (thumb ? PHONE_STYLES : STYLES)[round++ % STYLES.length]
+  rubMs = durationOf(style)
+  drawnMs = 0
+  tip = style[0].at(0)
   shown.value = true
   startedAt = performance.now()
   frameId = requestAnimationFrame(move)
 }
 
-// `progress` runs from 0 to 1; the hand slows down at every corner.
-function along(progress) {
-  const strokes = CORNERS.length - 1
-  const stroke = Math.min(strokes - 1, Math.floor(progress * strokes))
-  const t = 0.5 - 0.5 * Math.cos(Math.PI * (progress * strokes - stroke))
-  const [from, to] = [CORNERS[stroke], CORNERS[stroke + 1]]
-  return from.map((start, axis) => start + (to[axis] - start) * t)
-}
-
 function move(now) {
   const elapsed = Math.max(0, now - startedAt)
-  const progress = Math.min(1, elapsed / RUB_MS)
+  const progress = Math.min(1, elapsed / rubMs)
   const { left, top, width, height } = box.value.getBoundingClientRect()
-  const [across, down] = along(progress)
-  const x = across * width
-  const y = down * height
+  const onScreen = ([across, down]) => ({ x: left + across * width, y: top + down * height })
 
-  if (elapsed < RUB_MS) {
-    // Every part stays lit until the tap, then goes out in the order it was drawn.
-    props.picture.revealAt(left + x, top + y, { lasts: RUB_MS - elapsed + 300 + 800 * progress })
-  } else if (!tapping.value && elapsed < RUB_MS + TAP_MS) {
+  // Every part stays lit until the tap, then goes out in the order it was drawn.
+  const lasts = Math.max(0, rubMs - elapsed) + 300 + 800 * progress
+  for (const [from, to] of strokesBetween(style, drawnMs, elapsed)) {
+    props.picture.sweep(onScreen(from), onScreen(to), { thumb, lasts })
+    tip = to
+  }
+  drawnMs = elapsed
+
+  if (!tapping.value && elapsed >= rubMs && elapsed < rubMs + TAP_MS) {
     tapping.value = true
     props.picture.burst(9)
-  } else if (elapsed >= RUB_MS + TAP_MS) {
+  } else if (elapsed >= rubMs + TAP_MS) {
     tapping.value = false
   }
 
   const press = tapping.value ? 2 * PIXEL : 0
-  hand.value.style.transform = `translate(${x - FINGERTIP * PIXEL}px, ${y + press}px)`
+  hand.value.style.transform = `translate(${tip[0] * width - FINGERTIP * PIXEL}px, ${tip[1] * height + press}px)`
 
-  if (elapsed < RUB_MS + TAP_MS + LEAVE_MS) {
+  if (elapsed < rubMs + TAP_MS + LEAVE_MS) {
     frameId = requestAnimationFrame(move)
     return
   }

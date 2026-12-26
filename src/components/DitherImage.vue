@@ -188,7 +188,7 @@ function stepTears(now) {
 }
 
 function stepTrail(elapsed) {
-  if (finger) revealAt(finger.x, finger.y, { radius: FINGER_RADIUS }) // stays lit under a resting finger
+  if (finger) revealAt(finger.x, finger.y, { thumb: true }) // stays lit under a resting finger
   if (!heat.some(v => v > 0)) return false
   colourChanged = true
   return cool(heat, elapsed / TRAIL_MS)
@@ -262,8 +262,8 @@ function covers(x, y) {
   return x >= left && x < right && y >= top && y < bottom
 }
 
-// Lights the colours around a point of the window. `radius` is in CSS pixels.
-function revealAt(x, y, { radius, lasts = TRAIL_MS } = {}) {
+// Lights the colours around a point of the window, as wide as a thumb needs or as the mouse does.
+function revealAt(x, y, { thumb = false, lasts = TRAIL_MS } = {}) {
   if (!cells || !covers(x, y)) return
   const { left, top, width } = dots.value.getBoundingClientRect()
   const block = (width / w) * BLOCK
@@ -271,10 +271,19 @@ function revealAt(x, y, { radius, lasts = TRAIL_MS } = {}) {
     heat, cols, rows,
     (x - left) / block - 0.5,
     (y - top) / block - 0.5,
-    radius ? radius / block : TRAIL_RADIUS,
+    thumb ? FINGER_RADIUS / block : TRAIL_RADIUS,
     lasts / TRAIL_MS
   )
   wake()
+}
+
+// Lights everything between two points of the window: a fast stroke leaves gaps between two frames.
+function sweep(from, to, options) {
+  const steps = Math.ceil(Math.hypot(to.x - from.x, to.y - from.y) / (FINGER_RADIUS / 2))
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps
+    revealAt(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, options)
+  }
 }
 
 function onPointer(event) {
@@ -296,7 +305,7 @@ function onTouchStart(event) {
   const { clientX: x, clientY: y } = event.touches[0]
   finger = { x, y, startX: x, startY: y, startedAt: event.timeStamp, paints: false }
   loadColour()
-  revealAt(x, y, { radius: FINGER_RADIUS })
+  revealAt(x, y, { thumb: true })
 }
 
 // Pointer events stop as soon as the browser takes a sliding finger for scrolling; touch events
@@ -311,12 +320,7 @@ function onTouchMove(event) {
     }
     if (finger.paints) event.preventDefault()
   }
-  // A fast thumb leaves gaps between two events, and a busy phone sends several per frame.
-  const steps = Math.ceil(Math.hypot(x - finger.x, y - finger.y) / (FINGER_RADIUS / 2))
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps
-    revealAt(finger.x + (x - finger.x) * t, finger.y + (y - finger.y) * t, { radius: FINGER_RADIUS })
-  }
+  sweep(finger, { x, y }, { thumb: true })
   finger.x = x
   finger.y = y
 }
@@ -358,7 +362,7 @@ watch(() => props.revealed, on => {
 })
 
 // For HoverDemo.vue, which strokes the picture the way a visitor would.
-defineExpose({ loadColour, revealAt, burst })
+defineExpose({ loadColour, sweep, burst })
 
 onMounted(() => {
   // Safari only lets listeners that were there before the touch stop the scrolling.

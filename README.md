@@ -45,6 +45,8 @@ After changing the hero, make a new 1200 by 630 share image, `public/og.jpg`.
 - `src/lib/touch.mjs`: decides whether a finger on a picture paints colours or scrolls the page.
 - `src/components/DitherImage.vue`: loads a picture, draws the dots, tears them and shows colours.
 - `src/components/HoverDemo.vue`: the hand in the hero that shows what a pointer does.
+- `src/lib/strokes.mjs`: the shapes that hand draws, one per round.
+- `src/components/GlitchJump.vue`: breaks the page up into dots while a link jumps to a section.
 - `src/lib/legacy-path.mjs`: sends the old `/about` and `/portfolio` links to their sections.
 
 The reasons behind the design are in `docs/superpowers/specs/`.

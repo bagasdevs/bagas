@@ -33,6 +33,9 @@ Visitors should remember the visuals and still find his work and email quickly.
   `prefers-reduced-motion`; his own Windows reports that setting too.
 - A pixel hand strokes the hero by itself to show that pictures react to a pointer.
   It repeats until the visitor strokes a picture there. No written instructions.
+  It draws another shape every round; an arch was tried and rejected.
+- Links within the page never slide. The page breaks up into dots, jumps while
+  nothing of it can be seen, and comes back at the new section.
 - Large slices hold for 150 ms, so no spot flashes more than 3 times a second.
 - `/about` and `/portfolio` must land on their sections.
 - `bagas.in` link removed and resume button hidden: the domain does not resolve
