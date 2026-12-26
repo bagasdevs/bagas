@@ -8,18 +8,18 @@ const line = (ms, from, to) => ({ ms, at: t => from.map((start, axis) => start +
 
 const CORNERS = [[0.2, 0.02], [0.8, 0.2], [0.2, 0.39], [0.8, 0.57], [0.2, 0.74]]
 const zigzag = [
-  ...CORNERS.slice(1).map((corner, i) => line(335, CORNERS[i], corner)),
-  line(210, CORNERS.at(-1), [0.5, 0.55])
+  ...CORNERS.slice(1).map((corner, i) => line(400, CORNERS[i], corner)),
+  line(250, CORNERS.at(-1), [0.5, 0.55])
 ]
 
 const infinity = [{
-  ms: 1625,
+  ms: 1950,
   at: t => [GATE[0] + 0.32 * Math.sin(TURN * t), GATE[1] + 0.26 * Math.sin(2 * TURN * t)]
 }]
 
 // Turns faster as it tightens, or the hand would crawl into the gate.
 const spiral = [{
-  ms: 1625,
+  ms: 1950,
   at: t => {
     const radius = Math.sqrt(1 - t)
     const angle = 2 * TURN * (1 - radius)
@@ -29,7 +29,7 @@ const spiral = [{
 
 // Sits higher than the others, or the tap at its end would hide behind the name.
 const loops = [{
-  ms: 1750,
+  ms: 2100,
   at: t => {
     const angle = 3 * TURN * t
     return [0.24 + 0.52 * t + 0.12 * Math.sin(angle), 0.34 + 0.22 * Math.cos(angle)]
@@ -38,10 +38,10 @@ const loops = [{
 
 // The third row, the first, the fourth, then the second, so the hand ends in the gate.
 const slices = [
-  line(335, [0.18, 0.62], [0.62, 0.62]),
-  line(335, [0.72, 0.08], [0.28, 0.08]),
-  line(335, [0.32, 0.89], [0.76, 0.89]),
-  line(335, [0.94, 0.35], [0.5, 0.35])
+  line(400, [0.18, 0.62], [0.62, 0.62]),
+  line(400, [0.72, 0.08], [0.28, 0.08]),
+  line(400, [0.32, 0.89], [0.76, 0.89]),
+  line(400, [0.94, 0.35], [0.5, 0.35])
 ]
 
 export const STYLES = [zigzag, infinity, spiral, loops, slices]
