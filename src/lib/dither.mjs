@@ -1,4 +1,4 @@
-// Pure picture maths for DitherImage.vue: pixels in, palette cells out.
+// Pure picture maths for DitherImage.vue and GlitchJump.vue: pixels in, palette cells out.
 // Cell values: 0 ground, 1 mid, 2 light, 3 accent.
 
 const TILE = 8
@@ -110,4 +110,53 @@ export function cool(heat, amount) {
     if (heat[i] > 0) warm = true
   }
   return warm
+}
+
+// How GlitchJump.vue hides and shows the page. A band waits, a front crosses it from one side,
+// and behind the front its dots fill in; these shares of the time add up to 1.
+const BAND_WAIT = 0.3
+const BAND_CROSS = 0.25
+const BAND_FILL = 0.45
+const FLASH = 0.6 // how long a new dot stays bright, as a share of the time to add all dots
+
+export function makeBands(h, random) {
+  const sizes = Array.from({ length: 12 }, () => 0.15 + random() ** 2)
+  const total = sizes.reduce((sum, size) => sum + size)
+  let sum = 0
+  let y = 0
+  return sizes.map(size => {
+    const top = y
+    sum += size
+    y = Math.round((sum / total) * h)
+    return {
+      y: top,
+      height: y - top,
+      wait: random() * BAND_WAIT,
+      leftwards: random() < 0.5,
+      accent: random() < 0.25
+    }
+  })
+}
+
+// `t` runs from 0, no dots, to 1, solid ground; 0 in `out` is a see-through pixel.
+// With `keep`, dots already in `out` stay and settle, whatever bands they came from.
+export function drawVeil(out, w, bands, t, colours, keep) {
+  for (const band of bands) {
+    for (let y = band.y; y < band.y + band.height; y++) drawVeilRow(out, w, y, band, t, colours, keep)
+  }
+}
+
+// A function of its own: browsers speed up what is called often, so the very first frame gets fast
+// after a few rows. As one loop over the screen it froze the first jump.
+function drawVeilRow(out, w, y, band, t, { ground, mid, accent }, keep) {
+  const flash = band.accent ? accent : mid
+  const tileRow = (y % TILE) * TILE
+  for (let x = 0; x < w; x++) {
+    const i = y * w + x
+    const across = (band.leftwards ? w - x : x) / w
+    const fill = Math.min(1, (t - band.wait - across * BAND_CROSS) / BAND_FILL) * (1 + FLASH)
+    const threshold = THRESHOLDS[tileRow + (x % TILE)]
+    const dot = fill <= threshold ? 0 : fill - FLASH > threshold ? ground : flash
+    out[i] = keep && out[i] && (!dot || out[i] === ground) ? ground : dot
+  }
 }

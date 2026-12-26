@@ -2,6 +2,7 @@
 import greenhouse from './assets/scenes/greenhouse-1920.webp'
 import greenhouseSmall from './assets/scenes/greenhouse-960.webp'
 import DitherImage from './components/DitherImage.vue'
+import GlitchJump from './components/GlitchJump.vue'
 import AboutSection from './sections/AboutSection.vue'
 import ContactSection from './sections/ContactSection.vue'
 import FoolSection from './sections/FoolSection.vue'
@@ -52,4 +53,5 @@ const year = new Date().getFullYear()
       <a href="#top" class="py-3 hover:text-accent">Back to top</a>
     </div>
   </footer>
+  <GlitchJump />
 </template>

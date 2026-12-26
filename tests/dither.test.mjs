@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { coverCrop, cool, makeTears, packHex, paint, quantize, stamp } from '../src/lib/dither.mjs'
+import { coverCrop, cool, drawVeil, makeBands, makeTears, packHex, paint, quantize, stamp } from '../src/lib/dither.mjs'
 
 const fill = (w, h, [r, g, b]) => {
   const px = new Uint8ClampedArray(w * h * 4)
@@ -133,4 +133,64 @@ test('heat cools to exactly zero and then reports that nothing is left', () => {
   assert.equal(cool(heat, 0.6), true)
   assert.equal(cool(heat, 0.6), false)
   assert.deepEqual([...heat], [0, 0])
+})
+
+const VEIL = { ground: 1, mid: 2, accent: 3 }
+const LUCK = [
+  () => 0,
+  () => 0.999999,
+  ...[3, 7, 11].map(seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647)
+]
+const veilAt = (w, h, bands, t) => {
+  const out = new Uint32Array(w * h)
+  drawVeil(out, w, bands, t, VEIL)
+  return out
+}
+
+test('the bands of the veil fill any height without gaps', () => {
+  for (const random of LUCK) {
+    for (const h of [5, 271, 300]) {
+      let y = 0
+      for (const band of makeBands(h, random)) {
+        assert.equal(band.y, y)
+        y += band.height
+      }
+      assert.equal(y, h)
+    }
+  }
+})
+
+test('the veil shows the whole page at 0 and nothing of it at 1, whatever the luck', () => {
+  for (const random of LUCK) {
+    const bands = makeBands(271, random)
+    assert.equal(count(veilAt(125, 271, bands, 0), 0), 125 * 271)
+    assert.equal(count(veilAt(125, 271, bands, 1), 0), 0)
+  }
+})
+
+test('a dot of the veil flashes in the colour of its band before it turns to ground', () => {
+  for (const accent of [false, true]) {
+    const bands = makeBands(40, LUCK[2]).map(band => ({ ...band, accent }))
+    const seen = Array.from({ length: 16 * 40 }, () => [])
+    for (let step = 0; step <= 200; step++) {
+      veilAt(16, 40, bands, step / 200).forEach((dot, i) => {
+        if (seen[i].at(-1) !== dot) seen[i].push(dot)
+      })
+    }
+    for (const colours of seen) assert.deepEqual(colours, [0, accent ? VEIL.accent : VEIL.mid, VEIL.ground])
+  }
+})
+
+test('covering again halfway through clearing never shows more of the page or repeats a flash', () => {
+  const w = 40
+  const h = 60
+  const out = veilAt(w, h, makeBands(h, LUCK[2]), 0.5)
+  const before = out.slice()
+  assert.ok(count(before, 0) > 0 && count(before, VEIL.ground) > 0)
+  const bands = makeBands(h, LUCK[3])
+  for (const t of [0, 0.3, 0.6, 1]) {
+    drawVeil(out, w, bands, t, VEIL, true)
+    before.forEach((dot, i) => { if (dot) assert.equal(out[i], VEIL.ground) })
+  }
+  assert.equal(count(out, VEIL.ground), w * h)
 })
