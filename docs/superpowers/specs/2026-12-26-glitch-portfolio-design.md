@@ -26,11 +26,14 @@ Visitors should remember the visuals and still find his work and email quickly.
 
 - Vue 3, Tailwind 3 and Vue CLI stay. No WebGL or animation library.
 - Copy stays English. Positioning is "Web developer" until Bagas says otherwise.
-- Every picture tears by itself every 2.5 to 5 seconds, and again on hover or tap.
-  Bagas chose to play this for everyone, without a button and regardless of
+- Only the hero, the footer and the tarot card tear by themselves, with pauses of
+  4 to 9 seconds (half that for the card). Every picture tears once when it comes
+  into view. Tearing all pictures all the time was tried and rejected as too much.
+- Bagas chose to play this for everyone, without a button and regardless of
   `prefers-reduced-motion`; his own Windows reports that setting too.
-- Pictures that switch to full colour (projects, tarot card) hold each tear for
-  150 ms, so the tears alone never flash a spot more than 3 times a second.
+- A pixel hand strokes the hero by itself to show that pictures react to a pointer.
+  It repeats until the visitor strokes a picture there. No written instructions.
+- Large slices hold for 150 ms, so no spot flashes more than 3 times a second.
 - `/about` and `/portfolio` must land on their sections.
 - `bagas.in` link removed and resume button hidden: the domain does not resolve
   and no PDF exists. Canonical origin is `https://bagasdevs.vercel.app`.

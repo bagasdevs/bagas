@@ -45,6 +45,7 @@ const year = new Date().getFullYear()
       :gamma="1.5"
       :gain="1.1"
       :fade="{ top: 0.3 }"
+      ambient
     />
     <div class="shell flex flex-wrap items-center justify-between gap-x-3 py-4 text-base text-muted">
       <p>© {{ year }} Bagas Cahya Pamungkas</p>

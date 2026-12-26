@@ -11,19 +11,20 @@ const props = defineProps({
   gamma: { type: Number, default: 1 },
   gain: { type: Number, default: 1 },
   fade: { type: Object, default: () => ({}) },
+  ambient: Boolean, // keep tearing now and then while visible
   shatter: Boolean, // tear harder, with some slices in the original colours
   // null: colour follows the pointer. true/false: the parent shows or hides it.
   revealed: { type: Boolean, default: null }
 })
+const emit = defineEmits(['explore']) // the visitor's own pointer is on the picture
 
 const BLOCK = 8 // cells per reveal block, one dither tile
 const TRAIL_RADIUS = 3 // blocks
 const TRAIL_MS = 1100
 const REVEAL_MS = 380
 const TEAR_MS = 70
-// Pictures that also switch to full colour tear slower: at most 7 changes, so
-// 3 flashes, a second (WCAG 2.3.1).
-const SLOW_TEAR_MS = 150
+// Large slices change at most 7 times a second, so they stay within 3 flashes (WCAG 2.3.1).
+const SHATTER_MS = 150
 
 const box = ref(null)
 const dots = ref(null)
@@ -55,7 +56,6 @@ let nextTear = 0
 let frameId = 0
 let lastTime = 0
 let ambientTimer = 0
-let hovered = false
 let nearby = false
 let stale = true // the dots do not match the box size yet
 let visible = false
@@ -134,7 +134,7 @@ function drawColour() {
   } else {
     drawBlocks(ctx, crop)
   }
-  drawTornColour(ctx, crop)
+  if (props.shatter) drawTornColour(ctx, crop)
 }
 
 function drawBlocks(ctx, crop) {
@@ -154,12 +154,12 @@ function drawBlocks(ctx, crop) {
   }
 }
 
-// Follows the torn dots below. Unrevealed pictures keep their dots, but `shatter` leaks some slices.
+// Follows the torn dots below: every slice once revealed, else only the accent ones.
 function drawTornColour(ctx, crop) {
   const { width } = ctx.canvas
   const unit = crop.h / h
   for (const { y, height, shift, accent } of tears) {
-    if (progress === 0 && !(props.shatter && accent)) continue
+    if (progress === 0 && !accent) continue
     ctx.clearRect(0, y * px, width, height * px)
     ctx.drawImage(
       fullImage,
@@ -173,13 +173,13 @@ function drawTornColour(ctx, crop) {
 function stepTears(now) {
   if (tearsLeft === 0) return false
   if (now < nextTear) return true
-  nextTear = now + (props.revealed === null ? TEAR_MS : SLOW_TEAR_MS)
+  nextTear = now + (props.shatter ? SHATTER_MS : TEAR_MS)
   tearsLeft--
   tears = props.shatter
     ? makeTears(h, tearsLeft * 2, Math.random, { thickness: 0.12, reach: w * 0.18 })
     : makeTears(h, tearsLeft, Math.random)
   drawDots()
-  if (props.shatter || progress > 0) colourChanged = true
+  if (props.shatter) colourChanged = true
   return true
 }
 
@@ -219,12 +219,12 @@ function wake() {
 
 function burst(strength) {
   if (!cells) return
-  if (props.shatter) requestFull()
+  if (props.shatter) loadColour()
   tearsLeft = Math.max(tearsLeft, strength)
   wake()
 }
 
-async function requestFull() {
+async function loadColour() {
   if (fullImage || fullLoading) return
   fullLoading = true
   try {
@@ -254,34 +254,33 @@ async function setNearby(now) {
   if (visible) burst(9)
 }
 
-function onPointer(event) {
-  if (!cells) return
+// Lights the colours around a point of the window; says whether it hit the picture.
+function revealAt(x, y) {
+  if (!cells) return false
   const rect = box.value.getBoundingClientRect()
-  const inside =
-    event.clientX >= rect.left && event.clientX < rect.right &&
-    event.clientY >= rect.top && event.clientY < rect.bottom
-  if (!inside) {
-    hovered = false
-    return
-  }
-  if (!hovered || event.type === 'pointerdown') burst(8)
-  hovered = true
-  requestFull()
+  if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return false
+  loadColour()
   const block = (dots.value.getBoundingClientRect().width / w) * BLOCK
   stamp(
     heat, cols, rows,
-    (event.clientX - rect.left) / block - 0.5,
-    (event.clientY - rect.top) / block - 0.5,
+    (x - rect.left) / block - 0.5,
+    (y - rect.top) / block - 0.5,
     TRAIL_RADIUS
   )
   wake()
+  return true
+}
+
+function onPointer(event) {
+  if (revealAt(event.clientX, event.clientY)) emit('explore')
 }
 
 function scheduleAmbient() {
+  const rest = 4000 + Math.random() * 5000
   ambientTimer = setTimeout(() => {
-    if (!document.hidden) burst(6)
+    if (!document.hidden) burst(5)
     scheduleAmbient()
-  }, 2500 + Math.random() * 2500)
+  }, props.shatter ? rest / 2 : rest)
 }
 
 function setVisible(now) {
@@ -295,19 +294,21 @@ function setVisible(now) {
       window.addEventListener('pointermove', onPointer, { passive: true })
       window.addEventListener('pointerdown', onPointer, { passive: true })
     }
-    scheduleAmbient()
+    if (props.ambient) scheduleAmbient()
   } else {
     window.removeEventListener('pointermove', onPointer)
     window.removeEventListener('pointerdown', onPointer)
     clearTimeout(ambientTimer)
-    hovered = false
   }
 }
 
 watch(() => props.revealed, on => {
-  if (on) requestFull()
-  burst(5)
+  if (on) loadColour()
+  burst(4)
 })
+
+// For HoverDemo.vue, which strokes the picture the way a visitor would.
+defineExpose({ loadColour, revealAt })
 
 onMounted(() => {
   // Pictures far off screen only redraw when they come close again.

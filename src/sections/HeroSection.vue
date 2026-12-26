@@ -1,25 +1,32 @@
 <script setup>
+import { ref } from 'vue'
 import arch from '../assets/scenes/arch-1920.webp'
 import archSmall from '../assets/scenes/arch-960.webp'
 import DitherImage from '../components/DitherImage.vue'
 import GlitchText from '../components/GlitchText.vue'
-import PointerHint from '../components/PointerHint.vue'
+import HoverDemo from '../components/HoverDemo.vue'
+
+const picture = ref(null)
+const learned = ref(false)
 </script>
 
 <template>
   <section class="relative flex min-h-[max(100svh,36rem)] flex-col justify-end overflow-hidden">
-    <DitherImage
-      class="!absolute inset-x-0 top-[var(--nav)] h-[54%] md:h-[calc(76%-var(--nav))]"
-      :src="archSmall"
-      :full="arch"
-      alt="A white stone arch in a field of red grass, with a young deer lying in front of it"
-      :focus="[0.49, 0.4]"
-      :gain="1.3"
-      :fade="{ top: 0.1, bottom: 0.3 }"
-    />
-    <p class="shell absolute inset-x-0 top-[calc(var(--nav)+0.75rem)] z-[1] text-right text-base">
-      <PointerHint class="plate py-1">any picture to glitch it.</PointerHint>
-    </p>
+    <div class="absolute inset-x-0 top-[var(--nav)] h-[54%] md:h-[calc(76%-var(--nav))]">
+      <DitherImage
+        ref="picture"
+        class="h-full"
+        :src="archSmall"
+        :full="arch"
+        alt="A white stone arch in a field of red grass, with a young deer lying in front of it"
+        :focus="[0.49, 0.4]"
+        :gain="1.3"
+        :fade="{ top: 0.1, bottom: 0.3 }"
+        ambient
+        @explore="learned = true"
+      />
+      <HoverDemo v-if="picture" :picture="picture" :learned="learned" />
+    </div>
     <div class="shell relative pb-8 md:pb-12">
       <h1 class="outlined text-[clamp(4rem,22.5vw,11rem)] uppercase leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(6rem,15.6vw,16.5rem)]">
         <GlitchText text="Bagas" /> <GlitchText text="Pamungkas" />

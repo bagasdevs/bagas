@@ -22,6 +22,7 @@ import RevealButton from '../components/RevealButton.vue'
         :cell="2"
         :gamma="1.5"
         :revealed="revealed"
+        ambient
         shatter
       />
     </RevealButton>
