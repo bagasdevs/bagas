@@ -277,16 +277,6 @@ function revealAt(x, y, { radius, lasts = TRAIL_MS } = {}) {
   wake()
 }
 
-// Where a pixel of the `src` file sits in the window, and how large it is there.
-// Null while the picture is not drawn yet.
-function locate(x, y) {
-  if (!cells) return null
-  const crop = coverCrop(image.naturalWidth, image.naturalHeight, w, h, ...props.focus)
-  const { left, top, width } = dots.value.getBoundingClientRect()
-  const scale = width / crop.w
-  return { x: left + (x - crop.x) * scale, y: top + (y - crop.y) * scale, scale }
-}
-
 function onPointer(event) {
   if (event.pointerType === 'touch' || !covers(event.clientX, event.clientY)) return
   loadColour()
@@ -369,7 +359,7 @@ watch(() => props.revealed, on => {
 })
 
 // For HoverDemo.vue, which strokes the picture the way a visitor would.
-defineExpose({ loadColour, revealAt, locate, burst })
+defineExpose({ loadColour, revealAt, burst })
 
 onMounted(() => {
   // Safari only lets listeners that were there before the touch stop the scrolling.

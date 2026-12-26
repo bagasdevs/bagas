@@ -6,9 +6,6 @@ import DitherImage from '../components/DitherImage.vue'
 import GlitchText from '../components/GlitchText.vue'
 import HoverDemo from '../components/HoverDemo.vue'
 
-// In pixels of the small file: up the left pillar, over the arch, down the right one, into the gate.
-const GATE = 'M414 440V190C414 126 440 88 478 88S537 126 537 190V370C537 440 474 440 474 370V250'
-
 const picture = ref(null)
 const learned = ref(false)
 </script>
@@ -28,7 +25,7 @@ const learned = ref(false)
         ambient
         @explore="learned = true"
       />
-      <HoverDemo v-if="picture" :picture="picture" :path="GATE" :learned="learned" />
+      <HoverDemo v-if="picture" :picture="picture" :learned="learned" />
     </div>
     <div class="shell relative pb-8 md:pb-12">
       <h1 class="outlined text-[clamp(4rem,22.5vw,11rem)] uppercase leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(6rem,15.6vw,16.5rem)]">

@@ -37,8 +37,7 @@ Check screenshots for real names, balances and addresses first: everything here 
    rewrite its `alt`.
 3. Adjust `focus` (which part stays in view), `gamma` and `gain` (dark and bright) by eye.
 
-After changing the hero, make a new 1200 by 630 share image, `public/og.jpg`, and redraw `GATE` in
-`src/sections/HeroSection.vue`, the line the demo hand follows over the picture.
+After changing the hero, make a new 1200 by 630 share image, `public/og.jpg`.
 
 ## How it works
 
