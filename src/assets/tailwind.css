@@ -1,5 +1,94 @@
+@import '@fontsource-variable/antonio/wght.css';
+@import '@fontsource-variable/instrument-sans/wght.css';
+
 @tailwind base;
-
 @tailwind components;
-
 @tailwind utilities;
+
+@layer base {
+  :root {
+    /* DitherImage.vue reads the first four as #rrggbb. */
+    --ground: #070a1e;
+    --mid: #2447ff;
+    --light: #cfd8ff;
+    --accent: #ff7d68;
+    --text: #eef1ff;
+    --muted: #a3aedb;
+    --nav: 4rem;
+  }
+
+  html {
+    background: var(--ground);
+    color: var(--text);
+    scroll-padding-top: var(--nav);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply font-sans text-lg leading-relaxed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-extralight;
+  }
+
+  ::selection {
+    background: var(--accent);
+    color: var(--ground);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+}
+
+@layer components {
+  .shell {
+    @apply mx-auto w-full max-w-[1500px] px-5 md:px-10;
+  }
+
+  /* Fills the width, but never more than one screen below the fixed bar. */
+  .scene {
+    height: clamp(20rem, 56vw, calc(100svh - var(--nav)));
+  }
+
+  .section-title {
+    @apply text-[clamp(4.5rem,11vw,11rem)] uppercase leading-none tracking-tight;
+  }
+
+  /* Titles over a picture: a hard dark edge keeps letters apart from bright dots. */
+  .outlined {
+    --edge: max(2px, 0.018em);
+    text-shadow:
+      var(--edge) 0 var(--ground),
+      calc(-1 * var(--edge)) 0 var(--ground),
+      0 var(--edge) var(--ground),
+      0 calc(-1 * var(--edge)) var(--ground),
+      var(--edge) var(--edge) var(--ground),
+      calc(-1 * var(--edge)) var(--edge) var(--ground),
+      var(--edge) calc(-1 * var(--edge)) var(--ground),
+      calc(-1 * var(--edge)) calc(-1 * var(--edge)) var(--ground);
+  }
+
+  /* Small text over a picture sits on solid ground, line by line. */
+  .plate {
+    background: var(--ground);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    margin-inline-start: -0.35em;
+    padding-inline: 0.35em;
+  }
+
+  .link {
+    @apply underline decoration-mid decoration-2 underline-offset-[6px] transition-colors hover:text-accent hover:decoration-accent;
+  }
+}
