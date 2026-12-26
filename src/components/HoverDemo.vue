@@ -11,8 +11,8 @@ const props = defineProps({
 
 const FIRST_MS = 1500
 const REST_MS = 4000
-const TAP_MS = 350
-const LEAVE_MS = 500
+const TAP_MS = 250
+const LEAVE_MS = 250
 const PHONE = 768 // pictures narrower than this get the thumb's trail
 const PIXEL = 3 // CSS pixels, like the dots of the picture
 

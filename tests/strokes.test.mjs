@@ -27,6 +27,19 @@ test('no move jumps within itself', () => {
   }
 })
 
+test('the hand never slows to a crawl', () => {
+  for (const [styles, width, height] of [[STYLES, 1440, 620], [PHONE_STYLES, 375, 438]]) {
+    for (const style of styles) {
+      const travelled = (from, to) => strokesBetween(style, from, to)
+        .reduce((sum, [a, b]) => sum + Math.hypot((b[0] - a[0]) * width, (b[1] - a[1]) * height), 0)
+      const parts = 25
+      const part = durationOf(style) / parts
+      const mean = travelled(0, durationOf(style)) / parts
+      for (let i = 0; i < parts; i++) assert.ok(travelled(i * part, (i + 1) * part) > mean / 3, `part ${i}`)
+    }
+  }
+})
+
 test('a slow frame around a corner paints right into the corner', () => {
   const strokes = strokesBetween(zigzag, zigzag[0].ms - 80, zigzag[0].ms + 80)
   assert.ok(strokes.some(([, to]) => distance(to, zigzag[0].at(1)) < 1e-9))
