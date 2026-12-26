@@ -7,8 +7,6 @@
     "build": "vue-cli-service build",
     "lint": "vue-cli-service lint --ext .js,.mjs,.vue",
     "audit-security": "npm audit --audit-level=high",
-    "audit-fix": "npm audit fix --force",
-    "clean-install": "rm -rf node_modules package-lock.json && npm install",
     "test": "node --test"
   },
   "dependencies": {
