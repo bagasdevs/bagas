@@ -12,9 +12,9 @@ import GlitchText from '../components/GlitchText.vue'
       <div class="px-5 md:col-span-5 md:pb-16 md:pl-10 md:pr-0">
         <h2 class="section-title"><GlitchText text="About" /></h2>
         <p class="mt-8 max-w-[46ch]">
-          I'm Bagas, a forward deployed engineer from Kaliangkrik, Magelang. I have worked on the back
-          end of websites since 2021, and now I take that work to where it is used. I enjoy what I do:
-          to me, writing programs is a job, and also an art with its own beauty.
+          I'm Bagas, a forward deployed engineer from Magelang. I have worked on the back end of
+          websites since 2021, and now I take that work to where it is used. I enjoy what I do: to me,
+          writing programs is a job, and also an art with its own beauty.
         </p>
       </div>
       <DitherImage
