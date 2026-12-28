@@ -49,7 +49,7 @@ const year = new Date().getFullYear()
       ambient
     />
     <div class="shell flex flex-wrap items-center justify-between gap-x-3 py-4 text-base text-muted">
-      <p>© {{ year }} Bagas Cahya Pamungkas</p>
+      <p>© {{ year }} Bagas</p>
       <a href="#top" class="py-3 hover:text-accent">Back to top</a>
     </div>
   </footer>

@@ -12,7 +12,8 @@ const learned = ref(false)
 
 <template>
   <section class="relative flex min-h-[max(100svh,36rem)] flex-col justify-end overflow-hidden">
-    <div class="absolute inset-x-0 top-[var(--nav)] h-[54%] md:h-[calc(76%-var(--nav))]">
+    <!-- On phones the picture ends behind the name; the text below it is about 15rem high. -->
+    <div class="absolute inset-x-0 top-[var(--nav)] h-[calc(100%-var(--nav)-15.5rem)] md:h-[calc(76%-var(--nav))]">
       <DitherImage
         ref="picture"
         class="h-full"
@@ -28,14 +29,14 @@ const learned = ref(false)
       <HoverDemo v-if="picture" :picture="picture" :learned="learned" />
     </div>
     <div class="shell relative pb-8 md:pb-12">
-      <h1 class="outlined text-[clamp(4rem,22.5vw,11rem)] uppercase leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(6rem,15.6vw,16.5rem)]">
-        <GlitchText text="Bagas" /> <GlitchText text="Pamungkas" />
+      <h1 class="outlined whitespace-nowrap text-[clamp(4rem,26vw,12rem)] uppercase leading-[0.95] tracking-tight md:text-[clamp(6rem,20vw,20rem)]">
+        <GlitchText text="I’m" /> <GlitchText text="Bagas" />
       </h1>
       <div class="mt-8 flex flex-col gap-4 md:mt-10 md:flex-row md:items-end md:justify-between">
         <p class="max-w-[42ch] text-xl leading-snug md:text-2xl">
-          Web developer from Magelang, Central Java. I build the back end, and the site people see on top of it.
+          Forward deployed engineer from Magelang, Central Java. I&nbsp;join your team and build what solves the problem.
         </p>
-        <p class="flex gap-8 text-lg">
+        <p class="flex shrink-0 gap-8 text-lg">
           <a class="link py-2" href="#work">See my work</a>
           <a class="link py-2" href="#contact">Contact me</a>
         </p>

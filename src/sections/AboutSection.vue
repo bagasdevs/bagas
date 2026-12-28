@@ -12,9 +12,9 @@ import GlitchText from '../components/GlitchText.vue'
       <div class="px-5 md:col-span-5 md:pb-16 md:pl-10 md:pr-0">
         <h2 class="section-title"><GlitchText text="About" /></h2>
         <p class="mt-8 max-w-[46ch]">
-          I'm Bagas Cahya Pamungkas, a web developer from Kaliangkrik, Magelang. I have worked on the
-          back end of websites since 2021. I enjoy what I do: to me, writing programs is a job, and also
-          an art with its own beauty.
+          I'm Bagas, a forward deployed engineer from Kaliangkrik, Magelang. I have worked on the back
+          end of websites since 2021, and now I take that work to where it is used. I enjoy what I do:
+          to me, writing programs is a job, and also an art with its own beauty.
         </p>
       </div>
       <DitherImage
@@ -40,8 +40,8 @@ import GlitchText from '../components/GlitchText.vue'
         :fade="{ left: 0.25 }"
       />
       <p class="max-w-[46ch] px-5 md:col-span-4 md:col-start-9 md:pl-0 md:pr-10">
-        My job is to build a website that works, is easy to use and still looks good. I add a personal
-        touch, and I make sure your message and identity come across in a creative way.
+        My job is to understand a problem where it happens, build a tool that fits the way you work, and
+        get it running in your own systems. It has to be easy to use, and it should still look good.
       </p>
     </div>
   </section>

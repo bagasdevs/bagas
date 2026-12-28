@@ -1,4 +1,4 @@
-# Portfolio of Bagas Pamungkas
+# I'm Bagas
 
 The source of [bagasdevs.vercel.app](https://bagasdevs.vercel.app/): one page, built with Vue 3,
 Tailwind CSS 3 and Vue CLI. Every picture is drawn in the browser as dots in the page's four

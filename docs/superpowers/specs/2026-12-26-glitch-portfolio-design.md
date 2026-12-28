@@ -25,7 +25,8 @@ Visitors should remember the visuals and still find his work and email quickly.
 ## Constraints
 
 - Vue 3, Tailwind 3 and Vue CLI stay. No WebGL or animation library.
-- Copy stays English. Positioning is "Web developer" until Bagas says otherwise.
+- Copy stays English. Since 28 December 2026 Bagas presents himself as a forward deployed engineer,
+  and the page calls him "I'm Bagas". His full name is only in the metadata, for search engines.
 - Only the hero, the footer and the tarot card tear by themselves, with pauses of
   4 to 9 seconds (half that for the card). Every picture tears once when it comes
   into view. Tearing all pictures all the time was tried and rejected as too much.
